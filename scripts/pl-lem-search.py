@@ -99,12 +99,19 @@ ROMAN_TRANSLIT_MAP = str.maketrans(
         "Ł": "L",  # rarely used but safe
     }
 )
+# Some catalogue entries are shared by senses I and II. Keep both
+# numerals together, including the intervening Cyrillic conjunction.
+JOINED_MARK = re.compile(r"(?<!\S)([IІ]\s+і\s+[IІ]{2})$", re.IGNORECASE)
 ROMAN_NUMERAL_SET = {"I", "II", "III", "IV", "V"}
 
 
 def _strip_roman_suffix(text: str) -> str:
     stripped = text.strip()
     if not stripped:
+        return stripped
+    # Do not shorten a shared I and II entry into a dangling conjunction
+    # or merge its link with one of the independently translated senses.
+    if JOINED_MARK.search(stripped):
         return stripped
     parts = stripped.rsplit(" ", 1)
     if len(parts) != 2:

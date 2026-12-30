@@ -160,6 +160,11 @@ class FormMatch:
 
 
 ROMAN_SUFFIX_RE = re.compile(r"\s+([IVXLCDMІVXLCДМ]+)$", re.IGNORECASE)
+# Some catalogue entries are shared by senses I and II. Keep both
+# numerals together, including the intervening Cyrillic conjunction.
+JOINED_MARK = re.compile(r"(?<!\S)([IІ]\s+і\s+[IІ]{2})$", re.IGNORECASE)
+# Older reverse dictionaries linked to this label without the final II.
+SHORT_JOINED_MARK = re.compile(r"\s+[IІ]\s+і$", re.IGNORECASE)
 ROMAN_TRANSLATION_TABLE = str.maketrans({
     "І": "I",
     "I": "I",
@@ -185,7 +190,7 @@ def _normalize_roman_numeral(text: str) -> str:
 
 
 def _roman_to_int(roman: Optional[str]) -> Optional[int]:
-    if not roman:
+    if not roman or JOINED_MARK.fullmatch(roman):
         return None
     roman_map = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
     s = _normalize_roman_numeral(roman)
@@ -211,7 +216,9 @@ def _term_sort_key(term: TermRecord) -> Tuple[int, str, int, int, int]:
     else:
         lowercase_priority = 0
     roman_value = _roman_to_int(roman)
-    if roman_value is None:
+    if roman and JOINED_MARK.fullmatch(roman):
+        roman_priority = 1_000_000  # shared entry after individual senses
+    elif roman_value is None:
         roman_priority = -1
     else:
         roman_priority = roman_value
@@ -229,7 +236,7 @@ def split_roman_suffix(text: str) -> Tuple[str, Optional[str]]:
     clean = (text or "").strip()
     if not clean:
         return "", None
-    match = ROMAN_SUFFIX_RE.search(clean)
+    match = JOINED_MARK.search(clean) or ROMAN_SUFFIX_RE.search(clean)
     if not match:
         return clean, None
     base = clean[: match.start()].strip()
@@ -388,8 +395,15 @@ def fetch_terms_by_base_form(
     conn: psycopg2.extensions.connection,
     word: str,
 ) -> List[TermRecord]:
-    base_candidate, _ = split_roman_suffix(word)
-    base_lookup = base_candidate or (word or "").strip()
+    clean = (word or "").strip()
+    base_candidate, _ = split_roman_suffix(clean)
+    abbreviated = SHORT_JOINED_MARK.search(clean)
+    if abbreviated:
+        base_candidate = clean[:abbreviated.start()].strip()
+    # Full and historic joint links open that entry only. A plain search
+    # should include it along with the ordinary numbered senses.
+    joint_link = bool(abbreviated or JOINED_MARK.search(clean))
+    base_lookup = base_candidate or clean
     if not base_lookup:
         return []
 
@@ -445,6 +459,8 @@ def fetch_terms_by_base_form(
         base_form = _clean_optional_text(row.get("base_form")) or ""
         family_base, roman = split_roman_suffix(base_form)
         if family_base.lower() != base_lookup_lower:
+            continue
+        if joint_link and not JOINED_MARK.search(base_form):
             continue
         terms.append(TermRecord.from_row(row))
     terms.sort(key=_term_sort_key)
