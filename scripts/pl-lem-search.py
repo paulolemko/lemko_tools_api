@@ -264,11 +264,24 @@ def _generate_query_variants(phrase: str, lang: str) -> List[str]:
     if primary:
         variants.append(primary)
         seen.add(primary.lower())
-    normalized = sorted(_normalize_word(phrase, lang), key=len)
+    # English -ies can produce -y and -i stems of equal length. Prefer
+    # the regular -y form and keep sorting stable across interpreter starts.
+    normalized = sorted(
+        _normalize_word(phrase, lang),
+        key=lambda form: (len(form), not (lang == "en" and form.endswith("y")), form),
+    )
     for form in normalized:
         if form and form not in seen:
             variants.append(form)
             seen.add(form)
+    # Keep both the exact input and the existing -s reduction ahead of
+    # the -es fallback: houses -> house, buses -> bus, classes -> class.
+    if lang == "en" and primary:
+        tail = primary.rsplit(None, 1)[-1].lower()
+        if len(tail) >= 5 and tail.endswith("ses") and tail.isalpha():
+            singular = primary.lower()[:-2]
+            if singular not in seen:
+                variants.append(singular)
     return variants
 
 
