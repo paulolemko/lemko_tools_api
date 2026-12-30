@@ -126,13 +126,13 @@ logs/
 psql_dump/
 ```
 
-Dokładne wymagania są w [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+Wymagania opisano w [konfiguracji](docs/CONFIGURATION.md). Obraz CPU używa Pythona 3.12 na Linux amd64. Przed aktualizacją sprawdź [instrukcję budowania i testów](docs/RUNTIME.md).
 
 3. Zbuduj i uruchom backend:
 
 ```bash
 docker compose build asr
-docker compose up -d asr postgres qdrant caddy
+docker compose up -d asr postgres caddy
 ```
 
 4. Sprawdź gotowość:
@@ -225,18 +225,18 @@ curl -sS -X POST http://127.0.0.1:8000/v1/tts \
 
 ## Lokalny Start Bez Dockera
 
-Instalacja zależności jest ciężka, bo obejmuje PyTorch CPU, NeMo, FastText, phonemizer i biblioteki audio.
+Lokalne środowisko programistyczne wymaga m.in. kompilatora C++, biblioteki libsndfile, FFmpeg i eSpeak NG. Instalacja przez pip rozwiązuje zależności pośrednie na nowo. Pełny zestaw sprawdzonych wersji dla Linux amd64 zapewnia [obraz CPU](docs/RUNTIME.md).
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements-prod.txt
-python -m nltk.downloader punkt punkt_tab
-uvicorn --app-dir scripts app:app --host 0.0.0.0 --port 8000
+python -m nltk.downloader punkt_tab
+uvicorn --app-dir scripts app:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
-Minimalnie potrzebujesz poprawnych wartości `MODEL_PATH` i `DATABASE_URL`; dla tłumaczenia wymagane jest `OPENAI_API_KEY` albo `OPENAI_API_KEY_FILE`; dla TTS wymagany jest katalog StyleTTS2 z modelami i referencjami.
+Ustaw `MODEL_PATH` i `DATABASE_URL`. Skonfiguruj wybrany mechanizm tłumaczenia według [instrukcji](docs/CONFIGURATION.md). Synteza wymaga katalogu StyleTTS2 z modelami i nagraniami referencyjnymi.
 
 ## Tryb Produkcyjny
 
@@ -267,7 +267,7 @@ To nie jest pełna walidacja JWT. Kod porównuje token tekstowo z wartością `J
 - Joby transkrypcji są trzymane w pamięci procesu. Po restarcie kontenera statusy jobów znikają, nawet jeśli pliki artefaktów nadal istnieją.
 - `MAX_AUDIO_SECONDS` jest zdefiniowane w konfiguracji, ale w aktualnym kodzie nie jest egzekwowane przy uploadzie.
 - `TRANS_DIR` i `LOG_PATH` mają domyślne ścieżki względne. W obecnym `compose.yml` logi CSV są montowane do `/app/logs`, ale `TRANS_DIR` i `LOG_PATH` powinny być jawnie ustawione, jeśli mają przetrwać rekreację kontenera.
-- `qdrant` jest uruchamiany przez `compose.yml`, ale aktualny kod w tym repo nie używa klienta Qdrant bezpośrednio.
+- Aktualny zestaw Compose pomija Qdrant. Przy aktualizacji starszej instalacji zachowaj istniejące wolumeny i kopie danych.
 - `scripts/lem_translate.py` próbuje opcjonalnie załadować `scripts/pl-en-fasttext.py`; tego pliku nie ma w śledzonych plikach repo. Brak pliku wyłącza tylko dodatkowe sugestie FastText w tym module.
 - TTS ma blokadę wewnątrz silnika, więc w praktyce jedna instancja procesu wykonuje syntezę sekwencyjnie.
 

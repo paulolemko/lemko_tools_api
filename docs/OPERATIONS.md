@@ -4,6 +4,8 @@ Ten dokument zbiera komendy administracyjne i typowe scenariusze pracy z repozyt
 
 ## Start Produkcyjny
 
+Przed wymianą działającej wersji wykonaj [testy obrazu CPU](RUNTIME.md), zabezpiecz bieżący obraz i dane, wstrzymaj przyjmowanie zadań i poczekaj na odbiór wyników. Zachowaj stare wolumeny. Skład usług w tym przykładzie może się różnić od wdrożeń z rozdzieloną obsługą tekstu i dźwięku.
+
 Przygotuj `.env`:
 
 ```bash
@@ -23,7 +25,7 @@ MODEL_PATH=/app/models/epoch6-step4571_CAPS_WER8.nemo
 Upewnij się, że istnieją katalogi montowane przez Compose:
 
 ```bash
-mkdir -p logs models vocab_json psql_dump qdrant_data qdrant_snapshots
+mkdir -p logs models vocab_json psql_dump
 ```
 
 Zbuduj obraz backendu:
@@ -35,7 +37,7 @@ docker compose build asr
 Uruchom usługi:
 
 ```bash
-docker compose up -d postgres qdrant asr caddy
+docker compose up -d postgres asr caddy
 ```
 
 Sprawdź status:

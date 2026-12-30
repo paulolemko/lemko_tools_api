@@ -6,10 +6,11 @@ Ten dokument opisuje konfigurację runtime dla FastAPI, ASR, słownika, tłumacz
 
 | Plik | Rola |
 | --- | --- |
-| `Dockerfile` | Buduje obraz Python 3.10 slim z zależnościami CPU, ffmpeg i espeak-ng. |
-| `compose.yml` | Definiuje usługi `asr`, `postgres`, `qdrant`, `caddy`. |
+| `Dockerfile` | Buduje obraz Python 3.12 slim dla Linux amd64 z zależnościami CPU, ffmpeg i espeak-ng. |
+| `compose.yml` | Definiuje usługi `asr`, `postgres`, `caddy`. |
 | `Caddyfile` | Reverse proxy do `lemko-asr:8000`, gzip, timeouty i SSE flush. |
-| `requirements-prod.txt` | Produkcyjne zależności Pythona. |
+| `requirements-prod.txt` | Bezpośrednie zależności Pythona. |
+| `runtime/linux-amd64.json` | Wersje i SHA-256 pakietów używanych w [obrazie CPU](RUNTIME.md). |
 | `.env.example` | Przykład lokalnej konfiguracji dla `compose.yml` i aplikacji. |
 | `morphology_structure_pl_lem_eng/*.json` | Mapy morfologii w języku łemkowskim, polskim i angielskim. |
 
@@ -99,26 +100,6 @@ volumes:
 ```
 
 Kod aplikacji i skrypty słownikowe łączą się przez `DATABASE_URL`. W sieci Compose hostem powinno być zwykle `postgres`, nie `127.0.0.1`.
-
-### qdrant
-
-Usługa `qdrant` jest zdefiniowana w Compose, ale aktualny kod w śledzonych plikach nie odwołuje się do Qdrant bezpośrednio.
-
-Porty:
-
-```yaml
-ports:
-  - "127.0.0.1:6333:6333"
-  - "127.0.0.1:6334:6334"
-```
-
-Wolumeny:
-
-```yaml
-volumes:
-  - ./qdrant_data:/qdrant/storage
-  - ./qdrant_snapshots:/qdrant/snapshots
-```
 
 ### caddy
 
@@ -435,7 +416,8 @@ Models/lemko_finetune/epoch_2nd_00044_nmndt_p2.pth
 Dockerfile instaluje:
 
 ```text
-build-essential
+ca-certificates
+tzdata
 libsndfile1
 ffmpeg
 git
@@ -449,7 +431,7 @@ Najważniejsze powody:
 - `ffmpeg` - wejście/wyjście audio i kodowanie M4A/AAC.
 - `libsndfile1` - `soundfile`.
 - `espeak-ng` - `phonemizer`.
-- `build-essential`, `libgomp1` - kompilowane zależności i FastText.
+- `libgomp1` obsługuje OpenMP. Narzędzia do kompilacji są w osobnym etapie budowania.
 
 ## Zależności Python
 
@@ -461,13 +443,9 @@ Najważniejsze grupy z `requirements-prod.txt`:
 - Audio/DSP: `soundfile`, `librosa`, `numpy`, `numba`, `phonemizer`, `nltk`.
 - Database: `psycopg2-binary`.
 - Search: `fasttext`, `rapidfuzz`, `python-Levenshtein`.
-- OpenAI: `openai>=1.40.0`.
+- OpenAI: `openai==2.43.0`.
 
-Dockerfile dodatkowo uruchamia:
-
-```bash
-python -m nltk.downloader punkt punkt_tab
-```
+Skrypt `runtime/build.py` sprawdza sumę SHA-256 danych `punkt_tab` i rozpakowuje je w czasie budowania. Test tokenizacji odbywa się bez połączenia z siecią.
 
 ## Minimalny `.env`
 

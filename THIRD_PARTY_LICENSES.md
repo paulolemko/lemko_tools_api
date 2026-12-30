@@ -10,7 +10,7 @@ artifacts in the target build environment.
 ## Python Dependencies
 
 The production Python dependency list is maintained in
-`requirements-prod.txt`.
+`requirements-prod.txt`. See `runtime/linux-amd64.json` for pinned inputs and hashes for the CPU image.
 
 Key packages and ecosystems:
 
@@ -24,7 +24,7 @@ Key packages and ecosystems:
 | `transformers`, `datasets`, `sentencepiece` | Model utilities | Package metadata and Hugging Face/project licenses. |
 | `soundfile`, `librosa`, `phonemizer`, `nltk` | Audio processing and phonemization | Package metadata and upstream project licenses. |
 | `psycopg2-binary` | PostgreSQL client | Package metadata and upstream project license. |
-| `qdrant-client` | Qdrant client library | Package metadata and upstream project license. |
+| `defusedxml` | XML parsing | Package metadata and upstream project license. |
 | `fasttext`, `rapidfuzz`, `python-Levenshtein` | Similarity and suggestion tooling | Package metadata and upstream project licenses. |
 | `openai` | OpenAI API client | OpenAI package license and API terms. |
 | `munch`, `editdistance`, `webdataset`, `einops`, `einops-exts`, `jiwer`, `IPython` | Utility/runtime dependencies | Package metadata and upstream project licenses. |
@@ -40,7 +40,8 @@ pip-licenses --from=mixed --with-license-file --format=markdown
 
 The Docker image installs Debian packages including:
 
-- `build-essential`
+- `ca-certificates`
+- `tzdata`
 - `libsndfile1`
 - `ffmpeg`
 - `git`

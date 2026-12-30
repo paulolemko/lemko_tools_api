@@ -1,6 +1,6 @@
 # Dependency Audit
 
-Last local audit date: 2026-05-25.
+This historical report describes the dependency set from 2026-05-25. For the current Linux CPU build, see [the build and test procedure](RUNTIME.md) and [the pinned inputs](../runtime/linux-amd64.json). Findings and version counts below belong to the earlier audit.
 
 Tooling:
 
@@ -85,13 +85,8 @@ docker compose build asr
 
 5. Run ASR, dictionary, translation, and TTS smoke tests after upgrades.
 
-## CI
+## Checking changes
 
-This repo now includes:
-
-- `.github/dependabot.yml`
-- `.github/workflows/pip-audit.yml`
-
-Dependabot opens dependency PRs only after the repository is pushed to GitHub.
-The GitHub Actions workflow runs `pip-audit -r requirements-prod.txt` on PRs,
-pushes to `main`/`master`, weekly schedule, and manual dispatch.
+The repository includes `.github/dependabot.yml`. A version bump in
+`requirements-prod.txt` also needs a matching change to the locked inputs,
+a fresh build, the offline tests and a run with the intended models.
